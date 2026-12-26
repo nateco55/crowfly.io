@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>crowfly.io — Guess the Town</title>
+    <meta
+      name="description"
+      content="Guess the USA town from crow-fly hints. Five guesses, thirty miles, one a day."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link rel="icon" href="assets/crow.png?v=20261225v" type="image/png" />
+    <link rel="stylesheet" href="styles.css?v=20261225v" />
+  </head>
+  <body>
+    <!-- Landing -->
+    <section class="landing" id="landing">
+      <div class="landing-stage" id="landingStage">
+        <div class="landing-crow" id="landingCrow" aria-hidden="true">
+          <img src="assets/crow.png?v=20261225v" alt="" />
+        </div>
+        <div class="landing-usa" id="landingUsa" aria-hidden="true">
+          <img class="usa-silhouette" src="assets/usa-map.svg" alt="" />
+          <div class="landing-copy">
+            <h1 class="pixel-title">crowfly.io</h1>
+            <button id="letsFlyBtn" class="btn-fly" type="button">Lets Fly</button>
+          </div>
+        </div>
+      </div>
+      <div class="landing-actions" id="landingActions">
+        <button id="landingDailyBtn" class="btn-white" type="button">Daily</button>
+        <button id="landingUnlimitedBtn" class="btn-white" type="button">Unlimited</button>
+        <button id="landingHowBtn" class="btn-ghost flyaway" type="button">How to Play</button>
+        <button id="landingAboutBtn" class="btn-ghost flyaway" type="button">About</button>
+      </div>
+      <p class="landing-streak" id="landingStreak">Streak: 0</p>
+    </section>
+
+    <section class="page-panel" id="unlimitedPage" hidden>
+      <header class="brand-bar">
+        <button type="button" class="brand-home" data-home aria-label="Back to crowfly.io home">
+          <img src="assets/crow.png?v=20261225v" alt="" />
+          <span class="pixel-title brand-name">crowfly.io</span>
+        </button>
+      </header>
+      <div class="page-card">
+        <h2 class="pixel-title">Unlimited</h2>
+        <p id="unlimitedCopy">
+          Send this to three friends with your link, and you will get unlimited!
+        </p>
+        <p class="unlimited-average" id="unlimitedAverage">Your Average Flight: — Guesses</p>
+        <div class="actions">
+          <button id="unlimitedShareBtn" class="btn-fly" type="button">Share</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="page-panel" id="aboutPage" hidden>
+      <header class="brand-bar">
+        <button type="button" class="brand-home" data-home aria-label="Back to crowfly.io home">
+          <img src="assets/crow.png?v=20261225v" alt="" />
+          <span class="pixel-title brand-name">crowfly.io</span>
+        </button>
+      </header>
+      <div class="page-card about-card">
+        <h2 class="pixel-title">About</h2>
+        <p>
+          This game is made for everyone! I hope you like it and enjoy playing.
+          Share it with your friends and people you think are dumber than you are.
+        </p>
+        <p>
+          This is a beta. Unlimited is open while we test.
+        </p>
+        <p id="aboutContact" hidden></p>
+        <div class="actions">
+          <button id="closeAboutBtn" class="btn-fly" type="button">Back</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Between-guess hint page -->
+    <section class="hint-page" id="hintPage" hidden>
+      <header class="brand-bar">
+        <button type="button" class="brand-home" data-home aria-label="Back to crowfly.io home">
+          <img src="assets/crow.png?v=20261225v" alt="" />
+          <span class="pixel-title brand-name">crowfly.io</span>
+        </button>
+      </header>
+      <div class="hint-card">
+        <div class="hint-card-label pixel-title" id="hintPageLabel">Hint #1</div>
+        <p class="hint-card-text" id="hintPageText"></p>
+      </div>
+      <div class="hint-distance" id="hintDistanceBlock" hidden>
+        <p class="hint-distance-label">Your last guess was</p>
+        <div class="hint-distance-box pixel-title" id="hintDistanceMiles">0</div>
+        <p class="hint-distance-label">miles away</p>
+      </div>
+    </section>
+
+    <!-- Active gameplay -->
+    <div class="app" id="app" hidden>
+      <header class="brand-bar">
+        <button type="button" class="brand-home" data-home aria-label="Back to crowfly.io home">
+          <img src="assets/crow.png?v=20261225v" alt="" />
+          <span class="pixel-title brand-name">crowfly.io</span>
+        </button>
+        <div class="brand-bar-right">
+          <span class="mode-pill" id="modeChip">Daily</span>
+          <button id="headerRestartBtn" class="btn-fly tiny" type="button">Restart</button>
+          <button id="howBtn" class="btn-ghost tiny" type="button">How to play</button>
+        </div>
+      </header>
+
+      <div class="layout">
+        <aside class="side">
+          <section class="hint-stack" id="hintStack"></section>
+          <section class="results-card">
+            <h2 class="pixel-title results-title">Crow-fly results</h2>
+            <ul class="guess-list" id="guessList"></ul>
+            <p class="status-line" id="statusLine">Drop a pin, then press DROP.</p>
+          </section>
+        </aside>
+
+        <section class="map-column">
+          <div class="map-shell no-measure" id="mapShell">
+            <div class="map-fade-mask" id="mapFadeMask" aria-hidden="true"></div>
+            <div id="map" aria-label="United States map for placing guesses"></div>
+            <div class="map-coach" id="mapCoach" hidden>Zoom in to identify cities</div>
+            <div class="pin-callout" id="pinCallout" hidden></div>
+            <button id="submitBtn" class="btn-drop" type="button" disabled>DROP</button>
+          </div>
+          <div class="timer-row">
+            <div class="timer-circle" id="timerChip">25</div>
+            <div class="timer-bar"><span id="timerFill"></span></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Sticky end panel: stays until restart; page remains scrollable -->
+      <div class="end-panel" id="resultOverlay" hidden>
+        <img class="avatar" src="assets/crow.png?v=20261225v" alt="" />
+        <div class="end-panel-copy">
+          <h2 class="pixel-title" id="resultTitle">The Crow has Landed</h2>
+          <p id="resultBody"></p>
+          <p class="average-line" id="averageLine"></p>
+          <p class="streak-line" id="streakLine"></p>
+          <p class="percentile" id="percentileLine" hidden></p>
+          <textarea class="share-box" id="shareText" readonly aria-label="Share text"></textarea>
+          <div class="actions share-actions">
+            <button id="copyShareBtn" class="btn-fly" type="button">Copy score</button>
+            <button id="shareLinkBtn" class="btn-white" type="button">Share</button>
+            <button id="dailyBtn" class="btn-white" type="button" hidden>Daily</button>
+            <button id="restartBtn" class="btn-white" type="button">Fly again</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="quote-stage" id="quoteStage" hidden>
+      <div class="quote-box">
+        <p class="quote-text" id="quoteText"></p>
+        <p class="quote-film" id="quoteFilm"></p>
+      </div>
+    </div>
+    <div class="celebrate" id="celebrate" hidden aria-hidden="true"></div>
+    <div class="city-reveal-stage" id="cityRevealStage" hidden>
+      <div class="city-reveal-box" id="cityRevealBox"><span id="cityRevealName"></span></div>
+    </div>
+
+    <div class="overlay" id="howOverlay" hidden>
+      <div class="modal how-modal">
+        <h2 class="pixel-title">How to play</h2>
+        <p>
+          Read the hint, drop a pin on the illustrated USA map, then hit
+          <strong>DROP</strong> before the timer hits zero.
+        </p>
+        <p>
+          You get <strong>5 guesses</strong> and <strong>25 seconds</strong> each.
+          Land within <strong>30 miles</strong> of the town border to win.
+        </p>
+        <p>
+          Hints go clue, population, clue, clue, then miles from a major city.
+          After each miss, a hint page shows for 5 seconds. Daily puzzles reset at
+          midnight Michigan time.
+        </p>
+        <div class="actions">
+          <button id="closeHowBtn" class="btn-fly" type="button">Got it</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="js/towns.js?v=20261225v"></script>
+    <script src="js/quotes.js?v=20261225v"></script>
+    <script src="js/labels.js?v=20261225v"></script>
+    <script src="js/app.js?v=20261225v"></script>
+  </body>
+</html>
