@@ -56,6 +56,7 @@
     resultBody: document.getElementById("resultBody"),
     percentileLine: document.getElementById("percentileLine"),
     averageLine: document.getElementById("averageLine"),
+    averageGuessBox: document.getElementById("averageGuessBox"),
     streakLine: document.getElementById("streakLine"),
     shareText: document.getElementById("shareText"),
     copyShare: document.getElementById("copyShareBtn"),
@@ -538,7 +539,11 @@
   }
 
   function refreshMap() {
-    map.invalidateSize();
+    try {
+      map.invalidateSize();
+    } catch {
+      return;
+    }
     refreshLabels();
   }
 
@@ -769,6 +774,9 @@
     map.once("moveend", () => {
       placeAnswerReveal();
       refreshLabels();
+      if (els.cityRevealStage && !els.cityRevealStage.hidden) {
+        positionRevealStage();
+      }
     });
   }
 
@@ -792,9 +800,13 @@
     const boxW = els.cityRevealBox.offsetWidth || 160;
     const boxH = els.cityRevealBox.offsetHeight || 42;
     const pad = 8;
+    const miss = els.cityRevealBox.classList.contains("miss");
     let left = mapRect.left + point.x + clearPx;
-    if (left + boxW > mapRect.right - pad) {
+    if (!miss && left + boxW > mapRect.right - pad) {
       left = mapRect.left + point.x - clearPx - boxW;
+    }
+    if (miss) {
+      left = mapRect.left + point.x + Math.max(22, clearPx);
     }
     left = Math.max(mapRect.left + pad, Math.min(left, mapRect.right - boxW - pad));
     let top = mapRect.top + point.y - boxH / 2;
@@ -825,6 +837,9 @@
   function showCityRevealBox(won) {
     hideCityRevealBox();
     if (!state.town) return;
+    if (els.mapShell) {
+      els.mapShell.scrollIntoView({ block: "center", inline: "nearest" });
+    }
     placeAnswerReveal();
     els.cityRevealName.textContent = displayCityName(state.town);
     els.cityRevealBox.classList.toggle("miss", !won);
@@ -1038,7 +1053,11 @@
       : `It was ${place}. Scroll the map if you want, then keep flying.`;
 
     const avg = state.mode === "unlimited" ? averageUnlimitedGuesses() : averageGuesses();
-    els.averageLine.textContent = `Your Average Flight: ${formatAverage(avg)} Guesses`;
+    if (els.averageGuessBox) {
+      els.averageGuessBox.textContent = formatAverage(avg);
+    } else {
+      els.averageLine.textContent = `Your Average Flight: ${formatAverage(avg)} Guesses`;
+    }
 
     const streak = loadStreak();
     els.streakLine.textContent = `Daily streak: ${streak.current}`;
@@ -1336,6 +1355,11 @@
     });
   }
 
+  function syncHeaderRestart() {
+    if (!els.headerRestartBtn) return;
+    els.headerRestartBtn.hidden = state.mode === "daily";
+  }
+
   function hidePages() {
     els.landing.hidden = true;
     els.unlimitedPage.hidden = true;
@@ -1364,6 +1388,7 @@
     state.hintScript = buildHintScript(picked.town);
 
     els.modeChip.textContent = mode === "daily" ? "Daily" : "Unlimited";
+    syncHeaderRestart();
     els.resultOverlay.hidden = true;
     els.app.classList.remove("results-open");
     els.guessList.innerHTML = "";
@@ -1389,6 +1414,7 @@
     clearHintPause();
     clearQuoteTimer();
     els.modeChip.textContent = "Daily";
+    syncHeaderRestart();
     hidePages();
     els.app.hidden = false;
     resetMapView();

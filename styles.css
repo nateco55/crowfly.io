@@ -1141,10 +1141,10 @@ button {
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: #6d6d6d;
-  border: 3px solid #111;
+  background: radial-gradient(circle at 50% 45%, #c8f7a8 0%, #6adf3d 48%, #2f9a16 100%);
+  border: 3px solid #1b6d0c;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
-  color: #fff;
+  color: #0d2a08;
   font-family: "Press Start 2P", monospace;
   font-size: clamp(0.58rem, 1.35vw, 0.78rem);
   line-height: 1.25;
@@ -1163,6 +1163,15 @@ button {
 .city-reveal-box.miss {
   background: #cb2323;
   border-color: #6e1010;
+  color: #fff;
+}
+
+.average-guess-box {
+  display: inline;
+}
+
+#headerRestartBtn[hidden] {
+  display: none !important;
 }
 
 @media (max-width: 760px) {
@@ -1186,11 +1195,32 @@ button {
   }
 
   .map-shell {
-    min-height: 0;
+    min-height: 220px;
+  }
+
+  .app {
+    overflow: auto;
+  }
+
+  .hint-chip {
+    padding: 0.5rem 0.75rem;
+    border-radius: 14px;
+  }
+
+  .hint-chip .label {
+    margin-bottom: 0.2rem;
   }
 
   .hint-chip .text {
     font-size: 1.05rem;
+  }
+
+  .hint-stack {
+    gap: 0.35rem;
+  }
+
+  .results-card {
+    padding: 0.55rem 0.7rem 0.65rem;
   }
 
   .btn-drop {
@@ -1220,5 +1250,64 @@ button {
   .landing-actions button,
   .page-card .actions button {
     width: 100%;
+  }
+
+  .landing-stage,
+  .landing-usa,
+  .landing-usa .usa-silhouette {
+    background: var(--bg);
+  }
+
+  .landing-usa .usa-silhouette {
+    filter: none;
+  }
+
+  .hint-page {
+    min-height: 100dvh;
+    position: relative;
+    justify-content: center;
+    padding-bottom: 0;
+  }
+
+  .hint-page .brand-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
+
+  .hint-card {
+    margin-top: 0;
+  }
+
+  .hint-distance {
+    margin-top: 1.4rem;
+  }
+
+  .app .brand-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .app .brand-bar-right {
+    width: 100%;
+    margin-left: 0;
+    justify-content: center;
+    padding-top: 0.15rem;
+  }
+
+  .end-panel {
+    border-radius: 22px;
+    margin: 0.7rem 0.7rem 0.85rem;
+  }
+
+  .average-guess-box {
+    display: inline-block;
+    min-width: 2.1rem;
+    padding: 0.05rem 0.38rem;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    border-radius: 6px;
+    text-align: center;
+    line-height: 1.15;
   }
 }
