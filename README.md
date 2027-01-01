@@ -16,8 +16,8 @@ Map tiles load from Esri Physical. City names are drawn from the local label lis
 
 - Brand: **crowfly.io**
 - Pixel titles (`Press Start 2P`), background `#006c90`
-- Daily towns come from the creator spreadsheet. Scheduled January 2027 dates use Michigan time (`America/Detroit`). Before those dates, Daily draws from the undated towns.
-- Unlimited shuffles the same town list. Unlimited stays open during beta until that switch is turned off.
+- Daily towns come from the creator spreadsheet. Scheduled January 2027 dates use Michigan time (`America/Detroit`). After those dates, Daily draws from the undated towns.
+- Unlimited shuffles the same town list. Unlimited stays open.
 - Hints: clue → population → clue → clue → miles from a major city
 - End of round: a movie quote, then the wind blows it away and the score appears
 - Past pins show miles-away labels

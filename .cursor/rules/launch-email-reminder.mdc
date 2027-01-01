@@ -1,12 +1,10 @@
 ---
-description: Remind before final launch to attach the new contact email
+description: Contact email is attached; change it only if the user provides a new address
 alwaysApply: true
 ---
 
 # Launch email reminder
 
-Before any final launch, public release, or putting crowfly.io on the internet for real users, remind the user to attach their new email to the site.
+The contact email lives in `js/app.js` as `CONTACT_EMAIL`. The user provided `theaddictsdeed@gmail.com` and it is now on the site.
 
-The contact email lives in `js/app.js` as `CONTACT_EMAIL`. It is currently empty. Do not invent an email. Ask the user for the new address and add it only after they provide it.
-
-This reminder is for the final launch. Beta testing can continue without the email.
+Do not invent a different email. Change `CONTACT_EMAIL` only if the user provides a new address.

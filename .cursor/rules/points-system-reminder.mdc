@@ -1,0 +1,12 @@
+---
+description: Remind before January 1 to test a points-based score instead of 3/5
+alwaysApply: true
+---
+
+# Points system reminder
+
+Before January 1, 2027, remind the user to test whether a points-based scoring system works better than the current result style, which reports the round as a guess count such as 3/5.
+
+The current share and results language uses guesses out of 5. Do not change scoring, share text, or averages unless the user asks to try the points system.
+
+Keep reminding in sessions before January 1, 2027 until the user says the points test is done or they no longer want the reminder.

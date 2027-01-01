@@ -14,7 +14,9 @@
   const COACH_KEY = "crowflies.coach.v1";
   const BETA_UNLIMITED = true;
   const UNLIMITED_FREE_UNTIL = "2026-12-31";
-  const CONTACT_EMAIL = "";
+  const BETA_DAILY_REPLAY = false;
+  const BETA_DAILY_TOWN_ID = "";
+  const CONTACT_EMAIL = "theaddictsdeed@gmail.com";
   const STATES_URL =
     "https://cdn.jsdelivr.net/gh/python-visualization/folium@master/examples/data/us-states.json";
 
@@ -63,7 +65,7 @@
     shareLinkBtn: document.getElementById("shareLinkBtn"),
     restartBtn: document.getElementById("restartBtn"),
     dailyBtn: document.getElementById("dailyBtn"),
-    headerRestartBtn: document.getElementById("headerRestartBtn"),
+    headerQuitBtn: document.getElementById("headerQuitBtn"),
     howBtn: document.getElementById("howBtn"),
     howOverlay: document.getElementById("howOverlay"),
     closeHow: document.getElementById("closeHowBtn"),
@@ -94,6 +96,7 @@
     timerId: null,
     timerEndsAt: 0,
     hintPauseId: null,
+    landingIntroId: null,
     quoteTimer: null,
     active: false,
     finished: false,
@@ -253,6 +256,12 @@
   function pickDailyTown() {
     const key = dayKey();
     const towns = window.CROW_TOWNS || [];
+    if (BETA_DAILY_TOWN_ID) {
+      const forced = towns.find((t) => t.id === BETA_DAILY_TOWN_ID);
+      if (forced) {
+        return { town: forced, puzzleNumber: puzzleNumberForDate(key), seedKey: key };
+      }
+    }
     const scheduled = towns.find((t) => t.dailyDate === key);
     if (scheduled) {
       return { town: scheduled, puzzleNumber: puzzleNumberForDate(key), seedKey: key };
@@ -398,6 +407,7 @@
   const MID_CITY_KEYS = new Set(MID_CITIES.map(([name, stateCode]) => `${name}|${stateCode}`));
   const FAVORED_CITIES = new Set([...HOME_CITY_KEYS, ...MID_CITY_KEYS]);
   const OPENING_MUST_SHOW = new Set(["Salt Lake City|UT", "Medford|OR"]);
+  const MOBILE_EARLY_SHOW = new Set(["Indianapolis|IN"]);
 
   function cityKey(city) {
     return `${city.name}|${city.state}`;
@@ -426,8 +436,12 @@
       if (key === "Salt Lake City|UT") px = Math.min(px, 14.2);
       if (key === "Medford|OR") px = Math.min(px, 13.4);
     }
+    if (isMobileLayout() && cityKey(city) === "Indianapolis|IN" && depth < 2.4) {
+      px = Math.min(px, 12.5);
+    }
     const floor = cityKey(city) === "Casper|WY" && depth < 0.45 ? 11 : 13;
-    return Math.max(floor, Math.min(28, Math.round(px * 10) / 10));
+    const indyFloor = isMobileLayout() && cityKey(city) === "Indianapolis|IN" ? 11 : floor;
+    return Math.max(indyFloor, Math.min(28, Math.round(px * 10) / 10));
   }
 
   function minPopForZoom(zoom) {
@@ -482,11 +496,15 @@
           return false;
         }
         const key = cityKey(city);
+        if (isMobileLayout() && depth >= 0.45 && MOBILE_EARLY_SHOW.has(key)) return true;
         if (depth < 0.45) return HOME_CITY_KEYS.has(key) || (city.pop || 0) >= 600000;
         if (depth < 1.4) return MID_CITY_KEYS.has(key) || HOME_CITY_KEYS.has(key) || (city.pop || 0) >= floor;
         return (city.pop || 0) >= floor || FAVORED_CITIES.has(key);
       })
       .sort((a, b) => {
+        const aEarly = isMobileLayout() && depth >= 0.45 && MOBILE_EARLY_SHOW.has(cityKey(a)) ? 1 : 0;
+        const bEarly = isMobileLayout() && depth >= 0.45 && MOBILE_EARLY_SHOW.has(cityKey(b)) ? 1 : 0;
+        if (aEarly !== bEarly) return bEarly - aEarly;
         const aMust = OPENING_MUST_SHOW.has(cityKey(a)) ? 1 : 0;
         const bMust = OPENING_MUST_SHOW.has(cityKey(b)) ? 1 : 0;
         if (depth < 0.45 && aMust !== bMust) return bMust - aMust;
@@ -515,7 +533,9 @@
       const covered = placed.some(
         (other) => boxesOverlap(box, other) || pointInBox(point, other)
       );
-      if (covered) return;
+      const forceMobileIndy =
+        isMobileLayout() && depth >= 0.45 && MOBILE_EARLY_SHOW.has(cityKey(city));
+      if (covered && !forceMobileIndy) return;
       placed.push(box);
 
       const iconW = width + 10;
@@ -801,11 +821,12 @@
     const boxH = els.cityRevealBox.offsetHeight || 42;
     const pad = 8;
     const miss = els.cityRevealBox.classList.contains("miss");
+    const forceRight = miss || isMobileLayout();
     let left = mapRect.left + point.x + clearPx;
-    if (!miss && left + boxW > mapRect.right - pad) {
+    if (!forceRight && left + boxW > mapRect.right - pad) {
       left = mapRect.left + point.x - clearPx - boxW;
     }
-    if (miss) {
+    if (forceRight) {
       left = mapRect.left + point.x + Math.max(22, clearPx);
     }
     left = Math.max(mapRect.left + pad, Math.min(left, mapRect.right - boxW - pad));
@@ -1072,7 +1093,7 @@
     renderShareCard(won);
     els.restartBtn.hidden = false;
     els.restartBtn.textContent = state.mode === "daily" ? "Unlimited" : "Fly again";
-    if (els.dailyBtn) els.dailyBtn.hidden = state.mode !== "unlimited";
+    if (els.dailyBtn) els.dailyBtn.hidden = state.mode !== "unlimited" && !BETA_DAILY_REPLAY;
     els.resultOverlay.hidden = false;
     els.app.classList.add("results-open");
     els.resultOverlay.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -1355,11 +1376,6 @@
     });
   }
 
-  function syncHeaderRestart() {
-    if (!els.headerRestartBtn) return;
-    els.headerRestartBtn.hidden = state.mode === "daily";
-  }
-
   function hidePages() {
     els.landing.hidden = true;
     els.unlimitedPage.hidden = true;
@@ -1388,7 +1404,6 @@
     state.hintScript = buildHintScript(picked.town);
 
     els.modeChip.textContent = mode === "daily" ? "Daily" : "Unlimited";
-    syncHeaderRestart();
     els.resultOverlay.hidden = true;
     els.app.classList.remove("results-open");
     els.guessList.innerHTML = "";
@@ -1414,7 +1429,6 @@
     clearHintPause();
     clearQuoteTimer();
     els.modeChip.textContent = "Daily";
-    syncHeaderRestart();
     hidePages();
     els.app.hidden = false;
     resetMapView();
@@ -1456,7 +1470,30 @@
     els.landing.style.opacity = "";
     els.landing.style.visibility = "";
     els.landingActions.classList.remove("flying-off");
+    playMobileLandingIntro();
     refreshStreakUi();
+  }
+
+  function isMobileLayout() {
+    return window.matchMedia("(max-width: 760px)").matches;
+  }
+
+  function playMobileLandingIntro() {
+    if (!els.landing) return;
+    if (state.landingIntroId) {
+      clearTimeout(state.landingIntroId);
+      state.landingIntroId = null;
+    }
+    els.landing.classList.remove("mobile-revealed");
+    if (!isMobileLayout()) {
+      els.landing.classList.remove("mobile-intro");
+      return;
+    }
+    els.landing.classList.add("mobile-intro");
+    state.landingIntroId = setTimeout(() => {
+      els.landing.classList.add("mobile-revealed");
+      state.landingIntroId = null;
+    }, 1500);
   }
 
   function unlimitedIsFree() {
@@ -1477,7 +1514,7 @@
 
   function refreshUnlimitedPage() {
     els.unlimitedCopy.textContent = BETA_UNLIMITED
-      ? "Unlimited is open for beta testing. Play as many towns as you want."
+      ? "Unlimited is open. Play as many towns as you want."
       : "Send this to three friends with your link, and you will get unlimited!";
     refreshUnlimitedAverage();
   }
@@ -1568,8 +1605,11 @@
   }
 
   function maybeResumeDaily() {
+    if (BETA_DAILY_REPLAY) return false;
     const saved = readJson(DAILY_KEY, null);
     if (!saved || saved.day !== dayKey()) return false;
+    const today = pickDailyTown().town;
+    if (today && saved.townId && saved.townId !== today.id) return false;
     return saved;
   }
 
@@ -1674,7 +1714,7 @@
       else enterGame("daily");
     });
   }
-  els.headerRestartBtn.addEventListener("click", () => restartGame());
+  els.headerQuitBtn.addEventListener("click", () => goHome());
 
   window.addEventListener("resize", () => {
     refreshMap();
@@ -1682,6 +1722,7 @@
 
   captureReferral();
   refreshStreakUi();
+  playMobileLandingIntro();
   setTimeout(refreshLabels, 200);
 
   window.CrowGame = {
